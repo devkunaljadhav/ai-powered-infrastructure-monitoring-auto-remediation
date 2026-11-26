@@ -223,16 +223,14 @@ create a new app --> Starter app -->  Blank App--> App name: , workspace:
 left side --> incoming webhooks --> Active incoming webhook ON --> copy the webhook URL
 
 
-
 In monitoring server:
 -------------------			
 
 export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/[key]"
 
 
-Run the Script on Monitoring Server which will install everything (Prometheus, Grafana, Alert manager, Node Exporter)
+Run the Script {allinoneinstallation.sh} file on Monitoring Server which will install everything (Prometheus, Grafana, Alert manager, Node Exporter)
 This script will do all the magic, it installs, configures, create rules, alert manager and send to slack
-
 
 
 
@@ -240,16 +238,16 @@ Login to Test1 and Test2 and install node exporter using script [Node Selector w
 ----------------------------------------------------------
 vi node.sh
 
-run the node_exporters on test machines
+run the {node_exporters.sh}  on test machines
 
 
-http://35.154.86.111:9090/  Prometheus  --> status --> targets [see all 2 EC2 instances are discovered and up]
+http://13.127.167.250:9090/  Prometheus  --> status --> targets [see all 2 EC2 instances are discovered and up]
 
 In Prometheus --> click on alerts --> it shows yellow --> pending , after sometime it will be firing 
 
-http://35.154.86.111:9093/   Alert manager  [no alerts yet, wait for sometime]
+http://13.127.167.250:9093/   Alert manager  [no alerts yet, wait for sometime]
 
-http://35.154.86.111:3000 Grafana
+http://13.127.167.250:3000/ Grafana
 
 Go to Grafana --> Connections --> Add the DataSource --> Prometheus --> http://localhost:9090 
 
@@ -327,7 +325,7 @@ import requests
 
 app = Flask(__name__)
 
-SLACK_WEBHOOK = "https://hooks.slack.com/services/{key}"
+SLACK_WEBHOOK = "https://hooks.slack.com/services/https://hooks.slack.com/services/{Key}"
 
 @app.route("/alert", methods=["POST"])
 def alert():
@@ -554,63 +552,71 @@ Install Packages
 ----------------
 
 pip3 install flask requests openai
-
-
 pip3 list | grep -E "flask|requests|openai"
+
+            OR  For XAPI Grock
+
+pip3 install flask requests openai sentence-transformers chromadb langchain-text-splitters
+pip3 list | grep -E "flask|requests|openai|sentence-transformers|chromadb|langchain-text-splitters"
+
 
 Get OpenAI API Key
 ------------------
-
-
-
-export OPENAI_API_KEY="[API KEY]"
-
+export XAI_API_KEY="add98173-b83b-42d4-a78a-7a371559b453"
 
 Make the key permanent under .env file
 
 vi /opt/aiops/.env
 
-OPENAI_API_KEY=YOUR_KEY
+XAI_API_KEY=YOUR_KEY
 
 Create Enhanced AI Service
 ------------------------
 
 Note: change slack URL and API Key
 
-vi /opt/aiops/app.py
-
-
 from flask import Flask, request
 import requests
+import os
 from openai import OpenAI
 
 app = Flask(__name__)
 
 PROM_URL = "http://localhost:9090"
 
-SLACK_WEBHOOK = "https://hooks.slack.com/services/[key]"
+SLACK_WEBHOOK = os.getenv("https://hooks.slack.com/services/[key]")
+
+# Grok API Configuration
+XAI_API_KEY = os.getenv("XAI_API_KEY")
+
+if not XAI_API_KEY:
+    raise ValueError("XAI_API_KEY is not configured")
 
 client = OpenAI(
-    api_key="[API KEY]"
+    api_key=add98173-b83b-42d4-a78a-7a371559b453,
+    base_url="https://api.x.ai/v1"
 )
+
 
 def query_prometheus(query):
 
     response = requests.get(
         f"{PROM_URL}/api/v1/query",
-        params={"query": query}
+        params={"query": query},
+        timeout=10
     )
 
+    response.raise_for_status()
     return response.json()
+
 
 @app.route("/alert", methods=["POST"])
 def alert():
 
     data = request.json
 
-    alert = data["alerts"][0]
-
-    alert_name = alert["labels"]["alertname"]
+    alert_data = data["alerts"][0]
+    alert_name = alert_data["labels"]["alertname"]
 
     cpu_query = """
     100 - (
@@ -672,29 +678,34 @@ Provide:
 """
 
     result = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="grok-4.7",
         messages=[
             {
-                "role":"user",
-                "content":prompt
+                "role": "user",
+                "content": prompt
             }
         ]
     )
 
     analysis = result.choices[0].message.content
 
-    requests.post(
-        SLACK_WEBHOOK,
-        json={"text": analysis}
-    )
+    if SLACK_WEBHOOK:
+        requests.post(
+            SLACK_WEBHOOK,
+            json={"text": analysis},
+            timeout=10
+        ).raise_for_status()
 
-    return {"status":"ok"}
+    return {"status": "ok", "analysis": analysis}
+
 
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000
     )
+
+
 
 Create Service
 --------------
@@ -833,15 +844,15 @@ OpenAI    → RCA Analysis
 
 ssh-keygen -t rsa -b 4096
 
-vi Mykey.pem
+vi MyFirstKey.pem
 
 paste the pem file data
 
-chmod 400 MyKey.pem
+chmod 400 MyFirstKey.pem
 
 cat ~/.ssh/id_rsa.pub
 
-ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDaespRy8V9OR/coX/GNIsghQ0FOux7nWrzb2ddmiu9poxUQXac9IgrCnzQf6oom8SZSVuU0UhrKmIt33LhzuvnWO3AGAofhbbbmSPBG8tpqoS35QpbWlk92Nl39B+V/yf7SIPMRV29l7B2jencNJwtGQ/cCm+WkbgWCIPHLhI4aOb6NTRhEKzrs4kR0MeLeQkRtlbPrV8c+/mDHoojQnH6sRo0myQJefSswD9eV7yf77rQB1FJiMEUUtkuNA16lKBan8+uHBSbhmdfUJnjvTHVVudSsru5UytwfFpBwKX5zxnLlhol6f8H64NIFl1276EuEyV8k5HWkmia+GPc5hu5WzMzJaNwXAE7BgHWD/ZEvLv9xIopuHYyNpb5SWhrUgtf5qmfr/1UbTt+BMzhrsyLGxTanDxeKR8NVQ6P1qk/g0EuspUM4UGRSH4fMPAX4GNPSEWKEI4ZX7gwFapAXED4m1p138LUNk7Kwt4+QoepIoact6WEnESZ3i1VVqQgNG0deQs1U0Pc66fwoygHH4ucoOEpo10eVbsk1yJXJDFCNGinUbVScco3M9fV3HXQn8NyZW1k67NT6Up4/nmrAWqSpFavQnLEW4nFOR17Vq3Ad3GFPq6D9PsDW4Fh9UCbZoHKH+9/SvqojFw/ur0NAJA0cN40T8unTxIzIujye21xWw== root@monitoring
+ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCyPZiNsGS80hXi7DP2c7+cjHOit2wVOcRBpNfJGDFaE0zHa3ahp/NfiC2aeFpBtb0FcYGZBCdlM4MHBJOPPvNHY45Zad4PjckwzYf0bNq98jexpAgMr/kQ3Gge8B8OCX1zR2kKnySlzyv7+QlKT0q/8bO59FpOe2GKy2P9YG++3Q1X0z4GZRAiqMj8PeYjKfoq3faxBd+FMj6NqTzeIy03hfQJOJrWPuSJTQOPH++G9DYHEotz0ogmAd895pERXK2wajQnqtd378J+lG8tR2PAwW64KRHC7yqYk9WTASoWWHTlmdgNWvfvZEe1xtDP3HbfmLqSbT16dQhKGUvCs3GbUUdBbpeuNj8k3oqATL8oY9Fx2/92qxveonhLwbGIZR+q+KcR0e+vaG2BbQEyxx1h/8eXiTVr/OaChkziWAX9KqrWga16K8KY7ovSYiOq7mf1eyfIH00k4p3FfnWaX08YVfHlOE/7/CRtiF0buzmthBVNhViJOuc133dIHX8AYz95+FzI5hDL7O4zwhSSzDB9AEZhv9BGMKJmTzUeyIpjCi2aDpVOm80iqNNp6BpIW9lNUawZTCdtM3RalAOmvVP+hNTLKUwLDPrkQ55foZW5GxDAfp4oZDUvtqssmWQBq9RL3v6bXs2rLiU+x1gJ7OnJ+X7xPOVwFnznGbYbBNv/0Q== root@Monetring-server-2
 
 
 
@@ -849,7 +860,7 @@ ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDaespRy8V9OR/coX/GNIsghQ0FOux7nWrzb2ddmiu9
 copy the content
 
 -----------------------------------
-ssh -i MyKey.pem ec2-user@172.31.23.115  [dont copy paste[you get permission denied], write the command]
+	ssh -i MyFirstKey.pem ec2-user@3.111.215.64 [dont copy paste[you get permission denied], write the command]
 
 Be in ec2-user, dont do sudo
 
@@ -867,7 +878,7 @@ chmod 600 ~/.ssh/authorized_keys
 exit
 
 
-ssh -i ~/.ssh/id_rsa ec2-user@172.31.18.152
+ssh -i MyFirstKey.pem ec2-user@3.108.44.224
 
 --------------------------------
 
@@ -881,13 +892,13 @@ vi /opt/aiops/servers.json
 
 {
   "Test-1": {
-    "host": "172.31.18.152",
-    "user": "ec2-user"
+    "host": "3.111.215.64",
+    "user": "test-1"
   },
 
   "Test-2": {
-    "host": "172.31.28.31",
-    "user": "ec2-user"
+    "host": "3.108.44.224",
+    "user": "test-2"
   }
 }
 
@@ -900,9 +911,9 @@ vi /opt/aiops/ssh_client.py
 
 import paramiko
 
-KEY="/root/.ssh/id_rsa"
+KEY = "/root/.ssh/id_rsa"
 
-def run_command(host,user,command):
+def run_command(host, user, command):
 
     ssh = paramiko.SSHClient()
 
@@ -910,37 +921,51 @@ def run_command(host,user,command):
         paramiko.AutoAddPolicy()
     )
 
-    ssh.connect(
-        hostname=host,
-        username=user,
-        key_filename=KEY
-    )
+    try:
+        private_key = paramiko.RSAKey.from_private_key_file(KEY)
 
-    stdin, stdout, stderr = ssh.exec_command(command)
+        ssh.connect(
+            hostname=host,
+            username=user,
+            pkey=private_key,
+            timeout=10,
+            banner_timeout=10,
+            auth_timeout=10,
+            look_for_keys=False,
+            allow_agent=False
+        )
 
-    output = stdout.read().decode()
+        stdin, stdout, stderr = ssh.exec_command(
+            command,
+            timeout=30
+        )
 
-    ssh.close()
+        output = stdout.read().decode()
+        error = stderr.read().decode()
 
-    return output
+        if error:
+            print("STDERR:", error)
 
+        return output
+
+    except Exception as e:
+        return f"SSH ERROR ({host}): {str(e)}"
+
+    finally:
+        ssh.close()
 
 Test SSH Collection
 ------------------
-
 cd /opt/aiops
-
-
 vi test.py
-
 from ssh_client import run_command
 
 print(
- run_command(
-   "172.31.18.152",
-   "ec2-user",
-   "uptime"
- )
+    run_command(
+        "3.111.215.64",
+        "ec2-user",
+        "uptime"
+    )
 )
 
 python3 test.py
@@ -951,15 +976,30 @@ Collect Live Server Data
 
 vi collect.py
 
+import json
 from ssh_client import run_command
 
-host="172.31.20.42"
+with open("/opt/aiops/servers.json") as f:
+    INVENTORY = json.load(f)
 
-print(run_command(host,"ec2-user","top -bn1 | head -15"))
-print(run_command(host,"ec2-user","free -m"))
-print(run_command(host,"ec2-user","df -h"))
-print(run_command(host,"ec2-user","uptime"))
-print(run_command(host,"ec2-user","systemctl --failed"))
+commands = [
+    "top -bn1 | head -15",
+    "free -m",
+    "df -h",
+    "uptime",
+    "systemctl --failed"
+]
+
+for name, server in INVENTORY.items():
+
+    print(f"\n========== {name} ==========")
+
+    host = server["host"]
+    user = server["user"]
+
+    for command in commands:
+        print(f"\nCOMMAND: {command}")
+        print(run_command(host, user, command))
 
 
 python3 collect.py
@@ -977,17 +1017,12 @@ After=network.target
 
 [Service]
 WorkingDirectory=/opt/aiops
-Environment="[API KEY]"
-Environment="SLACK_WEBHOOK=https://hooks.slack.com/services/[key]"
-
+EnvironmentFile=/opt/aiops/.env
 ExecStart=/usr/bin/python3 /opt/aiops/app.py
-
 Restart=always
 
 [Install]
 WantedBy=multi-user.target
-
-
 
 
 
@@ -1016,7 +1051,7 @@ PROM_URL = "http://localhost:9090"
 
 SLACK_WEBHOOK = os.getenv("SLACK_WEBHOOK")
 
-OPENAI_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_KEY = os.getenv("XAI_API_KEY")
 
 client = OpenAI(
     api_key=OPENAI_KEY
@@ -1428,7 +1463,7 @@ app = Flask(__name__)
 PROM_URL = "http://localhost:9090"
 
 SLACK_WEBHOOK = os.getenv("SLACK_WEBHOOK")
-OPENAI_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_KEY = os.getenv("XAI_API_KEY")
 
 AUTO_REMEDIATE = os.getenv("AUTO_REMEDIATE", "false").lower() == "true"
 
@@ -1436,7 +1471,7 @@ if not SLACK_WEBHOOK:
     raise ValueError("SLACK_WEBHOOK is not set")
 
 if not OPENAI_KEY:
-    raise ValueError("OPENAI_API_KEY is not set")
+    raise ValueError("XAI_API_KEY is not set")
 
 client = OpenAI(api_key=OPENAI_KEY)
 
@@ -2025,10 +2060,10 @@ import chromadb
 from openai import OpenAI
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-OPENAI_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_KEY = os.getenv("XAI_API_KEY")
 
 if not OPENAI_KEY:
-    raise ValueError("OPENAI_API_KEY is not set")
+    raise ValueError("XAI_API_KEY is not set")
 
 client = OpenAI(api_key=OPENAI_KEY)
 
@@ -2088,7 +2123,7 @@ Ingest nginx runbook
 ------------------
 Make sure your OpenAI key is available in shell:
 
-export OPENAI_API_KEY="sk-proj-xxxx"
+export XAI_API_KEY="sk-proj-xxxx"
 
 cd /opt/aiops
 
@@ -2152,14 +2187,14 @@ app = Flask(__name__)
 
 PROM_URL = os.getenv("PROM_URL", "http://localhost:9090")
 SLACK_WEBHOOK = os.getenv("SLACK_WEBHOOK")
-OPENAI_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_KEY = os.getenv("XAI_API_KEY")
 AUTO_REMEDIATE = os.getenv("AUTO_REMEDIATE", "false").lower() == "true"
 
 if not SLACK_WEBHOOK:
     raise ValueError("SLACK_WEBHOOK is not set")
 
 if not OPENAI_KEY:
-    raise ValueError("OPENAI_API_KEY is not set")
+    raise ValueError("XAI_API_KEY is not set")
 
 client = OpenAI(api_key=OPENAI_KEY)
 
