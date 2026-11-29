@@ -1,272 +1,382 @@
-# AI-Powered Infrastructure Monitoring and Auto-Remediation
+# AI-Powered Infrastructure Monitoring & Auto-Remediation
 
-An end-to-end AIOps platform that combines AWS EC2 monitoring, Prometheus, Alertmanager, Grafana, a Flask-based incident engine, Retrieval-Augmented Generation (RAG), and AI-assisted analysis to detect, investigate, remediate, verify, and report infrastructure incidents.
+[![AWS](https://img.shields.io/badge/AWS-EC2-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C?logo=prometheus&logoColor=white)](https://prometheus.io/)
+[![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
+[![Python](https://img.shields.io/badge/Python-Flask-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-<p>
-  <img src="architecture.png" alt="AIOps platform architecture" width="100%">
+**A production-inspired AIOps platform for detecting infrastructure incidents, gathering evidence, using AI for analysis, performing controlled remediation, and reporting recovery in Slack.**
+
+<p align="center">
+  <img src="architecture.png" alt="AI-powered infrastructure monitoring architecture" width="100%">
 </p>
 
-## Overview
+---
 
-The platform continuously collects host and application metrics from Linux servers. Prometheus evaluates alert rules and sends notifications to Alertmanager. Alertmanager posts incidents to a Flask AIOps service, which:
+## Project Summary
 
-1. Queries Prometheus for live metrics.
-2. Identifies the affected EC2 instance.
-3. Collects evidence over SSH.
-4. Retrieves relevant runbooks from ChromaDB.
-5. Uses an OpenAI-compatible model for incident analysis.
-6. Optionally performs a guarded remediation action.
-7. Verifies the system state.
-8. Publishes a concise incident report to Slack.
-
-The repository demonstrates observability, incident response, SRE practices, RAG, and human-supervised infrastructure automation.
-
-## Key Features
-
-- AWS EC2 tag-based service discovery
-- Node Exporter infrastructure metrics
-- Prometheus alert rules and alert lifecycle management
-- Grafana dashboards and visualization
-- Alertmanager webhook and Slack integration
-- Flask webhook service for incident processing
-- SSH evidence collection for CPU, memory, disk, services, and logs
-- ChromaDB retrieval from operational runbooks
-- OpenAI-compatible root-cause and impact analysis
-- Guarded Nginx, CPU, memory, disk, and service remediation
-- Post-remediation verification
-- Structured Slack incident reports
-- systemd services for background execution
-
-## Architecture
+This project demonstrates an end-to-end Site Reliability Engineering workflow on AWS:
 
 ```text
-EC2 Linux Servers
-        |
-        +-- Node Exporter (:9100)
-        +-- Nginx and Nginx Exporter (:9113)
+EC2 Infrastructure
         |
         v
-Prometheus (:9090) --> Alert Rules
+Node Exporter + Nginx Exporter
         |
         v
-Alertmanager (:9093)
+Prometheus + Alert Rules
         |
         v
-Flask AIOps Engine (:5000)
-        |
-        +-- Prometheus API
-        +-- SSH / Paramiko evidence collection
-        +-- ChromaDB runbook retrieval
-        +-- OpenAI-compatible analysis
-        +-- Guarded remediation
+Alertmanager
         |
         v
-Slack Incoming Webhook
+Flask AIOps Engine
+        |
+        +--> Prometheus API
+        +--> SSH / Paramiko Evidence Collection
+        +--> ChromaDB RAG Runbooks
+        +--> OpenAI-Compatible RCA
+        +--> Guarded Remediation
+        |
+        v
+Slack Incident Report
 ```
+
+The platform is designed to reduce manual triage and recovery effort while keeping remediation controlled, auditable, and disabled by default.
+
+---
+
+## Key Capabilities
+
+- AWS EC2 discovery using instance tags
+- Real-time host and Nginx metrics
+- Prometheus alert lifecycle and Alertmanager routing
+- Grafana dashboards and alert visualization
+- Flask-based incident webhook
+- Live metric, process, memory, disk, service, and journal evidence
+- SSH-based remote investigation with Paramiko
+- ChromaDB retrieval for operational runbooks
+- OpenAI-compatible root cause analysis
+- Configurable auto-remediation
+- Post-remediation verification and Slack reporting
+- systemd service management
+
+---
 
 ## Technology Stack
 
-| Layer | Technology |
+| Category | Technologies |
 | --- | --- |
-| Cloud infrastructure | AWS EC2, EC2 tags and IAM |
-| Operating systems | Amazon Linux 2023 |
-| Metrics | Prometheus, Node Exporter |
-| Application metrics | Nginx, Nginx Prometheus Exporter |
+| Cloud | AWS EC2, EC2 instance tags, IAM |
+| Operating System | Amazon Linux 2023 |
+| Metrics | Prometheus, Node Exporter, Nginx Exporter |
 | Visualization | Grafana |
-| Alerting | Alertmanager |
-| AIOps API | Python, Flask, Gunicorn |
-| Remote evidence | SSH, Paramiko |
-| AI analysis | OpenAI-compatible Chat Completions API |
-| RAG | ChromaDB, text embeddings |
-| Notifications | Slack Incoming Webhooks |
-| Service management | systemd, systemctl |
+| Alerting | Alertmanager, Slack |
+| Incident API | Python, Flask |
+| Remote Access | Paramiko / SSH |
+| AI and RAG | OpenAI-compatible APIs, ChromaDB |
+| Operations | systemd, Bash, Linux |
 
-## Repository Contents
+---
 
-| File or directory | Purpose |
+## Repository Structure
+
+| Path | Description |
 | --- | --- |
-| `Implementation.txt` | Complete AWS, Prometheus, Grafana, AIOps, RAG, remediation, verification, and troubleshooting guide |
-| `allinoneinstallation.sh` | Installs and configures the monitoring server stack on Amazon Linux |
-| `node-exporter.sh.txt` | Installs Node Exporter on a monitored Amazon Linux EC2 instance |
-| `architecture.png` | Architecture diagram |
-| `Screenshoots/` | Deployment and validation screenshots |
+| [`allinoneinstallation.sh`](allinoneinstallation.sh) | Installs Prometheus, Alertmanager, Node Exporter, and Grafana on the monitoring server |
+| [`node-exporter.sh.txt`](node-exporter.sh.txt) | Installs and starts Node Exporter on monitored Amazon Linux instances |
+| [`Implementation.txt`](Implementation.txt) | Step-by-step implementation and operations guide |
+| [`Implementation[FULL].txt`](Implementation[FULL].txt) | Detailed learning guide and resume-oriented project walkthrough |
+| [`architecture.png`](architecture.png) | Project architecture diagram |
+| [`Screenshoots/`](Screenshoots/) | Deployment and validation screenshots |
+| [`LICENSE`](LICENSE) | MIT license |
+
+> The repository contains infrastructure setup scripts and implementation guides. The Flask application, SSH module, inventory, RAG data, and systemd unit are created on the monitoring server by following the implementation guide.
+
+---
 
 ## Prerequisites
 
-- An AWS account with permission to create and manage EC2 instances
-- Amazon Linux 2023 EC2 instances
-- One monitoring server
-- One or more target servers
-- An IAM role or AWS credentials that allow EC2 discovery
-- An inbound-security-rule strategy limited to required source networks
-- Slack workspace permission to create an Incoming Webhook
-- An API key for an OpenAI-compatible AI service
-- An SSH keypair for remote evidence collection
+- AWS account with permission to create and manage EC2 instances
+- Amazon Linux 2023 monitoring and target instances
+- AWS credentials or an IAM role with EC2 discovery permissions
+- Security groups restricted to required monitoring and management networks
+- SSH keypair or dedicated SSH key for target investigation
+- Slack Incoming Webhook
+- OpenAI-compatible API key
+- Minimum of 2 vCPU and 4 GB RAM recommended for the lab monitoring server
 
-> Never commit API keys, Slack webhook URLs, private keys, or credentials to this repository.
+> Never commit API keys, Slack webhook URLs, private keys, passwords, or infrastructure inventory data to Git.
 
-## Deployment Summary
+---
 
-1. Launch the monitoring server and target EC2 instances.
-2. Tag target instances with `monitor=node_server`.
-3. Export the Slack webhook on the monitoring server:
+## Quick Start
 
-   ```bash
-   export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/REPLACE_ME"
-   ```
+### 1. Prepare EC2 instances
 
-4. Run the monitoring installer:
+Launch the monitoring server and one or more Amazon Linux 2023 target servers. Tag monitored targets:
 
-   ```bash
-   chmod +x allinoneinstallation.sh
-   ./allinoneinstallation.sh
-   ```
+```text
+Key: monitor
+Value: node_server
+```
 
-5. Install Node Exporter on each target:
+Allow the monitoring server to reach target TCP ports `9100` and, where used, `9113`.
 
-   ```bash
-   chmod +x node-exporter.sh.txt
-   sudo ./node-exporter.sh.txt
-   ```
+### 2. Configure Slack
 
-6. Add Prometheus as the Grafana data source at `http://localhost:9090`.
-7. Deploy the Flask AIOps service, SSH inventory, environment file, RAG knowledge base, and systemd unit described in `Implementation.txt`.
-8. Configure Alertmanager to send alerts to `http://localhost:5000/alert`.
-9. Generate a controlled test alert or stop a test service.
-10. Verify the alert in Prometheus, Alertmanager, Grafana, the AIOps logs, and Slack.
+Create a Slack Incoming Webhook and export it only in the monitoring server shell:
 
-## Default Access
+```bash
+export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/REPLACE_ME"
+```
 
-| Service | URL |
+### 3. Install the monitoring stack
+
+```bash
+chmod +x allinoneinstallation.sh
+./allinoneinstallation.sh
+```
+
+The installer configures:
+
+- Prometheus
+- Alertmanager
+- Node Exporter
+- Grafana
+- Baseline CPU, memory, disk, and instance alerts
+- EC2 tag-based target discovery
+
+### 4. Install Node Exporter on targets
+
+```bash
+chmod +x node-exporter.sh.txt
+sudo ./node-exporter.sh.txt
+```
+
+Verify the local metrics endpoint:
+
+```bash
+curl http://localhost:9100/metrics
+sudo systemctl status node_exporter --no-pager
+```
+
+### 5. Complete the AIOps setup
+
+Follow [`Implementation.txt`](Implementation.txt) for:
+
+- Prometheus and EC2 discovery validation
+- Grafana configuration
+- Nginx and Nginx Exporter setup
+- Alertmanager webhook routing
+- Flask AIOps service deployment
+- SSH evidence collection
+- ChromaDB runbook ingestion
+- AI incident analysis
+- Safe auto-remediation
+- systemd configuration
+
+---
+
+## Service Endpoints
+
+| Service | Default URL |
 | --- | --- |
 | Prometheus | `http://<monitoring-server-ip>:9090` |
 | Alertmanager | `http://<monitoring-server-ip>:9093` |
 | Grafana | `http://<monitoring-server-ip>:3000` |
 | AIOps health endpoint | `http://<monitoring-server-ip>:5000/` |
 
-The Grafana setup page uses `admin/admin` initially. Change the password immediately after the first login.
+Grafana's first-time credentials are `admin/admin`. Change the password immediately after login.
 
-## Monitoring and Alert Examples
+---
 
-The baseline rules include:
+## Monitoring Alerts
 
-- `InstanceDown`: a monitored target is unavailable
-- `HighCPUUsage`: sustained CPU utilization is above the configured threshold
-- `HighMemoryUsage`: sustained memory utilization is above the configured threshold
-- `HighDiskUsage`: filesystem utilization is above the configured threshold
-- `NginxDown`: Nginx is not reported by the Nginx Exporter
+The baseline configuration includes:
 
-Recommended warning thresholds should match the workload. The included learning configuration deliberately uses low thresholds for demonstrations; production thresholds should be tuned using historical utilization and SLO requirements.
+| Alert | Purpose |
+| --- | --- |
+| `InstanceDown` | Detects an unavailable EC2 target |
+| `HighCPUUsage` | Detects sustained CPU utilization |
+| `HighMemoryUsage` | Detects sustained memory pressure |
+| `HighDiskUsage` | Detects low available filesystem capacity |
+| `NginxDown` | Detects an unavailable or unexported Nginx service |
+
+The script uses intentionally visible demo thresholds. Tune warning and critical thresholds for production workloads using historical metrics and service objectives.
+
+---
+
+## AI Incident Workflow
+
+1. Prometheus evaluates alert rules.
+2. Alertmanager sends the firing alert to the AIOps webhook.
+3. The Flask service validates the payload.
+4. Prometheus metrics provide live state.
+5. Paramiko collects evidence from the affected host over SSH.
+6. ChromaDB retrieves matching troubleshooting runbooks.
+7. The AI model produces a grounded RCA and impact assessment.
+8. Optional remediation runs only against reviewed allowlists.
+9. The service verifies recovery.
+10. Slack receives the before-and-after incident report.
+
+---
 
 ## Auto-Remediation Safety
 
-Auto-remediation is disabled unless explicitly enabled with an environment variable:
+Auto-remediation is disabled unless explicitly enabled:
 
 ```bash
-AUTO_REMEDIATE=true
+AUTO_REMEDIATE=false
 ```
 
-Example actions in the implementation include:
+Example remediations documented in the guide include:
 
-- Restarting an explicitly identified service
-- Collecting the highest CPU or memory consumers
-- Clearing the operating-system page cache
-- Cleaning old journal and temporary files
-- Testing the Nginx configuration before starting Nginx
-- Verifying service and exporter state after remediation
+- Restarting only an allowlisted service
+- Validating Nginx configuration before restart
+- Collecting top CPU and memory processes
+- Cleaning approved journal or temporary files
+- Verifying exporter and service state after an action
 
-Before production use:
+Before enabling remediation:
 
-- Run remediation in review or approval mode first
-- Restrict SSH and sudo privileges
-- Add allowlists for services and hosts
-- Add retry limits, cooldown periods, and rate limits
-- Verify rollbacks and maintenance windows
-- Log every action and command result
-- Avoid clearing caches or restarting services for ambiguous alerts
+- Start in human-review mode
+- Use an infrastructure allowlist
+- Use least-privilege SSH and sudo rules
+- Preserve rollback procedures
+- Add cooldown and retry limits
+- Never allow the AI model to generate executable shell commands dynamically
+- Review every action and post-action log
 
-## Screenshot Gallery
-
-| Environment | Screenshot |
-| --- | --- |
-| AWS EC2 instances | ![EC2 instances](Screenshoots/ec2-instances.png) |
-| Prometheus targets | ![Prometheus](Screenshoots/prometheus.png) |
-| Prometheus alerts | ![Prometheus alerts](Screenshoots/prometheus-alerts.png) |
-| Grafana dashboard | ![Grafana](Screenshoots/grafana.png) |
-| Grafana logs | ![Grafana logs](Screenshoots/grafana-logs.png) |
-| Monitoring server logs | ![Monitoring logs](Screenshoots/monetring-server-logs.png) |
-| Slack channel | ![Slack channel](Screenshoots/slack-channel.png) |
-| Slack alerts | ![Slack alerts](Screenshoots/slack-aleart-output.png) |
-| Slack webhook setup | ![Slack webhook setup](Screenshoots/slack-api-webhooks.png) |
+---
 
 ## Validation Checklist
 
-- All target EC2 instances appear as `UP` in Prometheus
-- CPU, memory, disk, and network metrics are populated
-- Alert rules pass `promtool check config` and `promtool check rules`
-- Alertmanager configuration passes `amtool check-config`
-- Grafana can query Prometheus
-- The Flask health endpoint returns `status: running`
-- Alertmanager successfully calls the AIOps webhook
-- SSH inventory entries resolve to the correct users and addresses
-- RAG runbook ingestion completes successfully
-- Slack receives the incident report
-- Post-remediation metrics show recovery
-- The AIOps service remains active in systemd
+- Prometheus displays targets as `UP`
+- CPU, memory, disk, and network metrics are available
+- Alert rules pass `promtool`
+- Alertmanager configuration passes `amtool`
+- Grafana queries Prometheus successfully
+- The AIOps health endpoint responds successfully
+- Alertmanager can reach the AIOps webhook
+- SSH evidence collection resolves the correct host
+- RAG runbooks are retrievable
+- Slack receives firing and resolved incidents
+- Post-remediation checks show recovery
 
-## Security Considerations
+Useful validation commands:
 
-- Use AWS IAM roles instead of embedding cloud credentials
-- Restrict security groups to approved management addresses
-- Store API keys and webhooks in environment files or a secrets manager
-- Set `EnvironmentFile` permissions appropriately, for example `chmod 600 /opt/aiops/.env`
-- Use a dedicated SSH key with least-privilege sudo rules
-- Rotate credentials immediately if any secret is exposed
-- Use HTTPS for public-facing integrations
-- Validate incoming Alertmanager payloads
-- Keep remediation actions explicit and auditable
+```bash
+sudo promtool check config /etc/prometheus/prometheus.yml
+sudo promtool check rules /etc/prometheus/alert.rules.yml
+sudo amtool check-config /etc/alertmanager/alertmanager.yml
+
+sudo systemctl status prometheus alertmanager grafana-server node_exporter
+sudo journalctl -u aiops -f
+```
+
+---
+
+## Screenshot Gallery
+
+<table>
+  <tr>
+    <td align="center"><img src="Screenshoots/ec2-instances.png" width="420"><br><b>EC2 Instances</b></td>
+    <td align="center"><img src="Screenshoots/prometheus.png" width="420"><br><b>Prometheus Alerts</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Screenshoots/prometheus-alerts.png" width="420"><br><b>Prometheus Alert Rules</b></td>
+    <td align="center"><img src="Screenshoots/grafana.png" width="420"><br><b>Grafana Dashboards</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Screenshoots/grafana-logs.png" width="420"><br><b>Grafana Logs</b></td>
+    <td align="center"><img src="Screenshoots/monetring-server-logs.png" width="420"><br><b>Monitoring Server Logs</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Screenshoots/slack-channel.png" width="420"><br><b>Slack Channel</b></td>
+    <td align="center"><img src="Screenshoots/slack-aleart-output.png" width="420"><br><b>Slack Alert Output</b></td>
+  </tr>
+</table>
+
+---
+
+## Security
+
+- Prefer IAM roles over embedded AWS credentials
+- Keep ports restricted through security groups
+- Store secrets in protected environment files or a secrets manager
+- Set environment files to `chmod 600`
+- Use a dedicated, least-privilege SSH account and key
+- Never paste credentials into public screenshots or source files
+- Rotate any credential that may have been exposed
+- Validate webhook payload structure and request size
+- Retain audit logs for remediation actions
+
+---
 
 ## Troubleshooting
 
 ```bash
-# Validate Prometheus configuration
+# Prometheus configuration
 sudo promtool check config /etc/prometheus/prometheus.yml
 sudo promtool check rules /etc/prometheus/alert.rules.yml
 
-# Validate Alertmanager configuration
+# Alertmanager configuration
 sudo amtool check-config /etc/alertmanager/alertmanager.yml
-
-# Check service status
-sudo systemctl status prometheus alertmanager grafana-server aiops
-
-# Follow AIOps and Alertmanager logs
-sudo journalctl -u aiops -f
 sudo journalctl -u alertmanager -f
 
-# Verify Alertmanager API alerts
+# AIOps logs
+sudo journalctl -u aiops -f
+
+# Alertmanager API
 curl http://localhost:9093/api/v2/alerts
+
+# Service status
+sudo systemctl status prometheus alertmanager grafana-server node_exporter aiops
 ```
 
-## Resume Highlights
+If EC2 targets are missing, verify the region, IAM permissions, `monitor=node_server` tag, security group connectivity, and Prometheus EC2 discovery logs.
 
-- Designed and deployed an AWS EC2 observability platform with Prometheus EC2 discovery, Node Exporter, Grafana, and Alertmanager.
-- Built a Flask webhook and incident-processing engine for live metric retrieval and SSH evidence collection.
-- Implemented ChromaDB-based RAG to ground AI incident analysis in operational runbooks.
-- Added controlled auto-remediation with configuration validation and post-remediation verification.
-- Delivered structured AIOps incident reports to Slack, reducing manual detection and recovery effort.
-- Applied SRE concepts including alert lifecycles, RCA, recovery verification, MTTR reduction, and preventive measures.
+---
 
 ## Cleanup
 
 Before ending the lab:
 
-1. Disable and stop auto-remediation.
-2. Rotate or revoke the AI API key.
+1. Disable auto-remediation.
+2. Rotate or revoke AI API credentials.
 3. Rotate or remove Slack webhooks.
-4. Remove generated SSH keys and credentials.
-5. Back up useful logs or dashboards.
-6. Terminate AWS EC2 instances and remove unused security groups, volumes, and IAM resources.
+4. Remove dedicated SSH keys and authorized keys.
+5. Export required dashboards and incident logs.
+6. Terminate EC2 instances and remove unused security groups, volumes, IAM resources, and snapshots.
+
+---
+
+## Resume Highlights
+
+- Built an AWS EC2 observability platform with Prometheus EC2 discovery, Node Exporter, Grafana, and Alertmanager
+- Integrated Alertmanager incidents with a Flask AIOps engine
+- Implemented SSH-based Linux evidence collection
+- Applied ChromaDB RAG to retrieve operational runbooks
+- Added evidence-grounded AI root cause analysis
+- Designed controlled remediation and post-action verification
+- Delivered structured operational reports to Slack
+- Applied SRE concepts including alert lifecycle, RCA, recovery verification, and MTTR reduction
+
+---
+
+## Author
+
+**Kunal Jadhav**
+
+- Portfolio: [kunalcloud.shop](https://kunalcloud.shop/)
+- GitHub: [@devkunaljadhav](https://github.com/devkunaljadhav)
+- LinkedIn: [Kunal Jadhav](https://www.linkedin.com/in/devkunaljadhav)
+- Email: [kunaljadhav1625@gmail.com](mailto:kunaljadhav1625@gmail.com)
+
+---
 
 ## License
 
-Add your preferred license before publishing or distributing this project.
+This project is licensed under the [MIT License](LICENSE).
